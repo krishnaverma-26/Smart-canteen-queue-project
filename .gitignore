@@ -25,19 +25,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# Python
-__pycache__/
-**/__pycache__/
-*.py[cod]
-.pytest_cache/
-venv/
-
-# Database
-database/*.db
-instance/
-
-# Environment
-.env
-.env.*
-!.env.example
