@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "db:migrate": "better-auth migrate --yes",
+    "db:orders": "node scripts/create-orders-table.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
