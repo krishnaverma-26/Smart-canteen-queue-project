@@ -12,7 +12,7 @@ on:
 
 jobs:
   pipeline:
-    name: Initialize CI Pipeline
+    name: Build and Verify Application
     runs-on: ubuntu-latest
 
     steps:
@@ -32,6 +32,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Build Next.js application
+        run: pnpm build
 
       - name: Display pipeline information
         run: |
