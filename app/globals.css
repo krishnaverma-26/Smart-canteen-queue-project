@@ -338,6 +338,10 @@
 .history-modal h2 { margin: 0 0 19px; color: #294436; font: 400 25px Georgia, serif; }
   .history-average { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 11px; border: 1px solid #e5ebdf; border-radius: 9px; color: #688066; background: #f7f8f2; font-size: 10px; }
   .history-average strong { margin-left: auto; color: #315741; font-size: 12px; white-space: nowrap; }
+  .history-status-note { margin: -4px 2px 10px; color: #858a80; font-size: 9px; line-height: 1.45; }
+  .history-status { align-self: flex-start; border-radius: 999px; padding: 3px 7px; font-size: 8px; font-weight: 600; }
+  .history-status.is-preparing { color: #8a6830; background: #f5eedf; }
+  .history-status.is-served { color: #315d42; background: #e8f0e5; }
   .history-list { display: flex; flex-direction: column; gap: 8px; }
   .history-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid #eae9e1; border-radius: 9px; }
   .history-icon { display: grid; place-items: center; flex: 0 0 35px; width: 35px; height: 35px; border-radius: 9px; background: #edf2e8; color: #54734f; }
