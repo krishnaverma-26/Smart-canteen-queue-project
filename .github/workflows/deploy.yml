@@ -1,0 +1,24 @@
+
+name: Smart Canteen Deployment Demo
+
+on:
+  workflow_run:
+    workflows:
+      - Smart Canteen CI/CD
+    types:
+      - completed
+    branches:
+      - feature/cicd-pipeline
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Simulate deployment
+        run: |
+          echo "CI pipeline completed successfully!"
+          echo "Starting deployment..."
+          echo "Application deployment simulated successfully!"
+          echo "No production server was modified."
