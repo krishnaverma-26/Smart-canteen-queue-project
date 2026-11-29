@@ -20,16 +20,29 @@ export function AuthForm({ mode, returnTo = '/' }: { mode: 'sign-in' | 'sign-up'
     setError('')
     setLoading(true)
     try {
+      if (isSignUp && !name.trim()) {
+        setError('Please enter your name.')
+        return
+      }
+
+      const normalizedEmail = email.trim().toLowerCase()
       const result = isSignUp
-        ? await authClient.signUp.email({ name, email, password })
-        : await authClient.signIn.email({ email, password })
+        ? await authClient.signUp.email({ name: name.trim(), email: normalizedEmail, password })
+        : await authClient.signIn.email({ email: normalizedEmail, password })
       if (result.error) {
-        setError('We could not sign you in with those details. Please check them and try again.')
+        console.error(`[auth] ${isSignUp ? 'Sign-up' : 'Sign-in'} failed`, {
+          code: result.error.code,
+          status: result.error.status,
+        })
+        setError(isSignUp
+          ? 'We could not create your account. Please check your details and try again.'
+          : 'We could not sign you in with those details. Please check them and try again.')
         return
       }
       router.replace(returnTo)
       router.refresh()
-    } catch {
+    } catch (error) {
+      console.error(`[auth] ${isSignUp ? 'Sign-up' : 'Sign-in'} request failed`, error)
       setError('Something went wrong. Please try again.')
     } finally {
       setLoading(false)

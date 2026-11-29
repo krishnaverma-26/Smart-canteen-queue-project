@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowDownRight, ArrowRight, Bell, ChevronDown, Clock3, Coffee, Flame, Leaf, Minus, Plus, Search, ShoppingBag, Sparkles, Utensils, X, ShieldCheck } from 'lucide-react'
 import { CheckoutModal } from '@/components/checkout-modal'
@@ -26,8 +26,19 @@ export function CanteenDashboard({ user, initialCart, orders }: {
   const [cart, setCart] = useState<Record<string, number>>(initialCart)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [orderOpen, setOrderOpen] = useState(false)
+  const [historyNow, setHistoryNow] = useState(0)
   const [checkoutKey, setCheckoutKey] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
+  const [authError, setAuthError] = useState('')
   const checkoutButtonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!orderOpen) return
+    const updateHistoryTime = () => setHistoryNow(Date.now())
+    updateHistoryTime()
+    const intervalId = window.setInterval(updateHistoryTime, 15_000)
+    return () => window.clearInterval(intervalId)
+  }, [orderOpen])
 
   const visibleItems = useMemo(() => MENU_ITEMS.filter((item) => {
     const matchesCategory = category === 'Everything' || item.category === category
@@ -57,6 +68,29 @@ export function CanteenDashboard({ user, initialCart, orders }: {
     })
   }
 
+  async function handleSignOut() {
+    setAuthError('')
+    setSigningOut(true)
+    try {
+      const result = await authClient.signOut()
+      if (result.error) {
+        console.error('[auth] Sign-out failed', {
+          code: result.error.code,
+          status: result.error.status,
+        })
+        setAuthError('We could not sign you out. Please try again.')
+        return
+      }
+      router.replace('/sign-in')
+      router.refresh()
+    } catch (error) {
+      console.error('[auth] Sign-out request failed', error)
+      setAuthError('We could not sign you out. Please try again.')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
   function openCheckout() {
     if (!itemCount) return
     if (!user) {
@@ -83,15 +117,16 @@ export function CanteenDashboard({ user, initialCart, orders }: {
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-note"><Sparkles size={16} /><span>Good food, less waiting.<br /><strong>That&apos;s the idea.</strong></span></div>
-          <div className="profile"><div className="avatar">{user ? user.name.slice(0, 2).toUpperCase() : 'G'}</div><div><strong>{user?.name ?? 'Guest'}</strong><span>{user ? 'Student account' : 'Browsing as guest'}</span></div>{user ? <button aria-label="Sign out" title="Sign out" className="icon-button" onClick={async () => { await authClient.signOut(); router.refresh() }}><ChevronDown size={16} /></button> : <a aria-label="Sign in" title="Sign in" className="icon-button" href="/sign-in"><ChevronDown size={16} /></a>}</div>
+          <div className="profile"><div className="avatar">{user ? user.name.slice(0, 2).toUpperCase() : 'G'}</div><div><strong>{user?.name ?? 'Guest'}</strong><span>{user ? 'Student account' : 'Browsing as guest'}</span></div>{user ? <button aria-label={signingOut ? 'Signing out' : 'Sign out'} title={signingOut ? 'Signing out' : 'Sign out'} className="icon-button" onClick={handleSignOut} disabled={signingOut}><ChevronDown size={16} /></button> : <a aria-label="Sign in" title="Sign in" className="icon-button" href="/sign-in"><ChevronDown size={16} /></a>}</div>
         </div>
       </aside>
 
       <section className="main-column" id="home">
         <header className="topbar">
           <div className="campus-switch"><span className="campus-indicator" /> North Campus <ChevronDown size={15} /></div>
-          <div className="topbar-actions"><span className="open-status"><span /> OPEN UNTIL 4 PM</span><button className="icon-button notification" aria-label="Notifications"><Bell size={18} /><i /></button>{user ? <button className="account-link" onClick={async () => { await authClient.signOut(); router.refresh() }}>Sign out</button> : <a className="account-link" href="/sign-in">Sign in</a>}<button className="mobile-cart" onClick={openCheckout} aria-label={`Open order, ${itemCount} items`}><ShoppingBag size={18} />{itemCount > 0 && <span>{itemCount}</span>}</button></div>
+          <div className="topbar-actions"><span className="open-status"><span /> OPEN UNTIL 4 PM</span><button className="icon-button notification" aria-label="Notifications"><Bell size={18} /><i /></button>{user ? <button className="account-link" onClick={handleSignOut} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button> : <a className="account-link" href="/sign-in">Sign in</a>}<button className="mobile-cart" onClick={openCheckout} aria-label={`Open order, ${itemCount} items`}><ShoppingBag size={18} />{itemCount > 0 && <span>{itemCount}</span>}</button></div>
         </header>
+        {authError && <p className="auth-error dashboard-auth-error" role="alert">{authError}</p>}
 
         <div className="content-area">
           <section className="welcome-row">
@@ -137,7 +172,7 @@ export function CanteenDashboard({ user, initialCart, orders }: {
       </aside>
 
       {checkoutOpen && <CheckoutModal items={cartItems.map((item) => ({ id: item.id, name: item.name, quantity: cart[item.id], price: item.price }))} total={subtotal} idempotencyKey={checkoutKey} onClose={() => { setCheckoutOpen(false); checkoutButtonRef.current?.focus() }} />}
-      {orderOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOrderOpen(false) }}><section className="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-title"><button className="modal-close" onClick={() => setOrderOpen(false)} aria-label="Close dialog"><X size={18} /></button><span className="eyebrow">YOUR CAMPUS ORDERS</span><h2 id="history-title">Order history</h2>{orders.length ? <><div className="history-average"><Clock3 size={16} /><span>Your average estimated wait</span><strong>~{averageWaitMinutes} min</strong></div><div className="history-list">{orders.map((order) => <article className="history-row" key={order.id}><div className="history-icon"><ShoppingBag size={16} /></div><div className="history-details"><strong>Order ID · {order.id}</strong><span>{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(order.createdAt))}</span><span>{order.items.map((item) => `${item.quantity}× ${item.name}`).join(' · ')}</span><span>Estimated wait · ~{order.waitEstimateMinutes} min</span></div><b className="history-total">{formatRupees(order.amountTotal / 100)}</b></article>)}</div></> : <div className="history-empty">Your paid orders, unique order IDs, and estimated wait times will appear here.</div>}<button className="modal-done" onClick={() => setOrderOpen(false)}>Back to menu</button></section></div>}
+      {orderOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOrderOpen(false) }}><section className="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-title"><button className="modal-close" onClick={() => setOrderOpen(false)} aria-label="Close dialog"><X size={18} /></button><span className="eyebrow">YOUR CAMPUS ORDERS</span><h2 id="history-title">Order history</h2>{orders.length ? <><div className="history-average"><Clock3 size={16} /><span>Your average estimated wait</span><strong>~{averageWaitMinutes} min</strong></div><p className="history-status-note">Orders are marked served after their estimated wait has passed.</p><div className="history-list">{orders.map((order) => { const readyAt = Date.parse(order.createdAt) + order.waitEstimateMinutes * 60_000; const isServed = Number.isFinite(readyAt) && historyNow >= readyAt; return <article className="history-row" key={order.id}><div className="history-icon"><ShoppingBag size={16} /></div><div className="history-details"><span className={`history-status ${isServed ? 'is-served' : 'is-preparing'}`} aria-live="polite">{isServed ? 'Served' : 'In progress'}</span><strong>Order ID · {order.id}</strong><span>{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(order.createdAt))}</span><span>{order.items.map((item) => `${item.quantity}× ${item.name}`).join(' · ')}</span><span>Estimated wait · ~{order.waitEstimateMinutes} min</span></div><b className="history-total">{formatRupees(order.amountTotal / 100)}</b></article> })}</div></> : <div className="history-empty">Your paid orders, unique order IDs, and estimated wait times will appear here.</div>}<button className="modal-done" onClick={() => setOrderOpen(false)}>Back to menu</button></section></div>}
     </main>
   )
 }
