@@ -4,11 +4,13 @@ name: Smart Canteen CI/CD
 on:
   push:
     branches:
-      - feature/cicd-pipeline
+    - feature/cicd-pipeline
+    - feature/ui-redesign
 
   pull_request:
     branches:
-      - feature/cicd-pipeline
+    - feature/cicd-pipeline
+    - feature/ui-redesign
 
 jobs:
   pipeline:
@@ -43,3 +45,16 @@ jobs:
           echo "Commit: $GITHUB_SHA"
           node --version
           pnpm --version
+
+  deployment-demo:
+    name: Simulated Deployment
+    needs: pipeline
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Simulate deployment
+        run: |
+          echo "CI pipeline completed successfully!"
+          echo "Starting deployment..."
+          echo "Application deployment simulated successfully!"
+          echo "Production server remains untouched."        
